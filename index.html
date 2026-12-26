@@ -80,6 +80,7 @@ body.theater{overflow:hidden}
 #dock #play,.bar #play{background:#ceff69;color:#11121b;border-radius:50%;height:36px;width:36px;min-width:36px;min-height:36px;padding:0;display:grid;place-items:center;font:bold 18px Arial}
 #dock #play:focus-visible,.bar #play:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(max-width:380px){#dock .transport{gap:2px}#dock .transport button:not(#play){padding-inline:3px}}
+.stage.waiting{background:#100d20;display:grid;place-items:center}.stage.waiting canvas{visibility:hidden}.stage.waiting .tag{position:static;font-size:13px;background:transparent;color:#d1ff60}
 </style>
 <header><strong><span class=mark></span>MOSH<i>LAB</i></strong><small>ESTÚDIO DE GLITCH &nbsp; / &nbsp; V.01</small><select id="langPick" aria-label="Idioma"><option value="pt-BR">Português</option><option value="es">Español</option><option value="en">English</option></select></header>
 <main><h1>Datamosh ao vivo<span style="color:#6335ff">.</span></h1>
@@ -95,6 +96,8 @@ body.theater{overflow:hidden}
 <footer><span>PROCESSAMENTO LOCAL • SEM UPLOAD</span><span>SEGURE ESPAÇO PARA INTENSIFICAR</span></footer>
 <script>
 const translations={
+'Aguardando câmera…':['Esperando la cámara…','Waiting for camera…'],
+'Câmera indisponível · Demo':['Cámara no disponible · Demo','Camera unavailable · Demo'],
 'Sair da tela cheia':['Salir de pantalla completa','Exit fullscreen'],'Mostrar controles':['Mostrar controles','Show controls'],'Recolher controles':['Ocultar controles','Collapse controls'],
 'Derretimento':['Fusión','Melt'],
 'Espera':['Espera','Delay'],
@@ -226,7 +229,7 @@ function draw(dt=.04,now=performance.now()){
  if(Math.abs(target-fade)<.005)fade=target
  else dirty=true
 if(source===v&&v.videoWidth&&v.videoHeight&&Math.abs(v.videoWidth/v.videoHeight-W/H)>.01)resize(v.videoWidth,v.videoHeight)
-if(!source)art();else s.drawImage(source,0,0,W,H)
+if(waiting)return; if(!source)art();else s.drawImage(source,0,0,W,H)
 if(cameraPending&&source===v&&v.readyState>=2){
  cameraPending=false
  scheduleStart(v,1500)
@@ -392,11 +395,43 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscree
 
 burst.onpointerdown=()=>boost=true;window.onpointerup=window.onpointercancel=()=>boost=false;burst.onclick=()=>until=performance.now()+500
 window.onkeydown=e=>{if(e.code=='Space'){e.preventDefault();boost=true}};window.onkeyup=window.onblur=()=>boost=false
-function clearMedia(){v.srcObject?.getTracks().forEach(track=>track.stop());v.srcObject=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);source=null}
+let cameraRequest=0,waiting=false
+function waitCamera(value){
+ waiting=value
+ document.querySelector('.stage').classList.toggle('waiting',value)
+ if(value){statusTag.textContent=tr('Aguardando câmera…');cam.classList.add('on');demo.classList.remove('on')}
+}
+function clearMedia(){v.onloadeddata=null;v.srcObject?.getTracks().forEach(track=>track.stop());v.srcObject=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);source=null}
 function activate(el,w,h,btn){cancelAutoStart();cameraPending=btn===cam;source=el;resize(w,h);clean();t=0;pause(false);for(let b of [cam,demo,openFile])b.classList.toggle('on',b===btn);statusTag.textContent='● '+(btn===cam?tr('Câmera').toUpperCase():btn===demo?'DEMO':tr('ARQUIVO'))}
-demo.onclick=()=>{clearMedia();activate(null,800,500,demo)}
-cam.onclick=async()=>{try{let stream=await navigator.mediaDevices.getUserMedia({video:true});clearMedia();v.onloadeddata=()=>activate(v,v.videoWidth,v.videoHeight,cam);v.srcObject=stream}catch{alert(tr('Não foi possível acessar a câmera. Confira a permissão do navegador.'))}}
-openFile.onclick=()=>file.click();file.onchange=()=>{let f=file.files[0];if(!f)return;demo.click();url=URL.createObjectURL(f);file.value='';if(f.type.startsWith('image')){img.onload=()=>activate(img,img.width,img.height,openFile);img.src=url}else{v.onloadeddata=()=>activate(v,v.videoWidth,v.videoHeight,openFile);v.src=url}}
+demo.onclick=()=>{cameraRequest++;waitCamera(false);clearMedia();activate(null,800,500,demo)}
+async function startCamera(initial=false){
+ const request=++cameraRequest
+ if(initial)waitCamera(true)
+ let stream
+ function fallback(){
+  if(request!==cameraRequest)return
+  if(initial||v.srcObject===stream){
+   demo.click()
+   statusTag.textContent=tr('Câmera indisponível · Demo')
+   scheduleStart(null,1000)
+  }
+  if(!initial)alert(tr('Não foi possível acessar a câmera. Confira a permissão do navegador.'))
+ }
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})
+  if(request!==cameraRequest){stream.getTracks().forEach(track=>track.stop());return}
+  clearMedia()
+  v.onloadeddata=()=>{
+   if(request!==cameraRequest||v.srcObject!==stream)return
+   waitCamera(false);activate(v,v.videoWidth,v.videoHeight,cam)
+  }
+  stream.getVideoTracks()[0].addEventListener('ended',fallback,{once:true})
+  v.srcObject=stream
+  await v.play()
+ }catch{fallback()}
+}
+cam.onclick=()=>{if(!waiting)startCamera()}
+openFile.onclick=()=>{if(waiting)demo.click();file.click()};file.onchange=()=>{let f=file.files[0];if(!f)return;demo.click();url=URL.createObjectURL(f);file.value='';if(f.type.startsWith('image')){img.onload=()=>activate(img,img.width,img.height,openFile);img.src=url}else{v.onloadeddata=()=>activate(v,v.videoWidth,v.videoHeight,openFile);v.src=url}}
 img.onerror=v.onerror=()=>alert(tr('Formato incompatível. Tente outro arquivo.'))
 rec.onclick=()=>{if(recorder?.state==='recording'){recorder.stop();return}if(!window.MediaRecorder)return alert(tr('Gravação indisponível neste navegador.'));let parts=[];recorder=new MediaRecorder(c.captureStream(25));recorder.ondataavailable=e=>parts.push(e.data);recorder.onstop=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:recorder.mimeType}));a.download='moshlab.'+(recorder.mimeType.includes('mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);recLabel(false)};recorder.start();recLabel(true)}
 
@@ -413,7 +448,7 @@ function language(code){
  $('hint').textContent=tr('Centro limpo · Bordas rápidas · Solte para manter · Clique duplo para limpar')
  if(running)readout.textContent=tr('CONTÍNUO')
  if(latched)readout.textContent=readout.textContent.replace(/[.,]/,locale==='en'?'.':',')
- statusTag.textContent='● '+(cam.classList.contains('on')?tr('Câmera').toUpperCase():source?tr('ARQUIVO'):'DEMO')
+ statusTag.textContent=waiting?tr('Aguardando câmera…'):'● '+(cam.classList.contains('on')?tr('Câmera').toUpperCase():source?tr('ARQUIVO'):'DEMO')
  q('h2').textContent=tr('Efeitos')
  ;[...bank.children].forEach((el,i)=>{el.querySelector('span').lastChild.data=tr(looks[i][0]);let small=el.querySelector('small');if(!small.textContent.startsWith('PRESET'))small.textContent=tr('AJUSTADO')})
  document.querySelectorAll('.modes button').forEach((el,i)=>el.lastChild.data=tr(['Rastro','Blocos','RGB'][i]))
@@ -438,7 +473,7 @@ function scheduleStart(expected,delay){
   if(source===expected&&!running&&!latched&&!paused&&dragId===null)padButton.click()
  },delay)
 }
-window.addEventListener('load',()=>{if(!source)scheduleStart(null,1000)},{once:true})
+window.addEventListener('load',()=>startCamera(true),{once:true})
 for(const el of [padButton,play,cam,demo,openFile,rec,burst])el.addEventListener('click',cancelAutoStart,true)
 c.addEventListener('pointerdown',cancelAutoStart,true)
 window.addEventListener('keydown',e=>{if(e.code==='Space')cancelAutoStart()})
