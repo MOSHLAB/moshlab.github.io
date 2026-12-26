@@ -8,7 +8,7 @@
 
 .gesture{display:flex;align-items:center;gap:14px;margin:0 0 14px;flex-wrap:wrap;font-size:13px}.gesture button{padding:9px 14px}.gesture span{flex:1;min-width:230px;line-height:1.5}.gesture output{font-size:12px}.tag{pointer-events:none}
 #c.pad{touch-action:none;cursor:crosshair;user-select:none;-webkit-touch-callout:none}
-#cursorDot{position:absolute;width:19px;height:19px;transform:translate(-50%,-50%);border-radius:100%;border:2px solid white;box-shadow:0 0 0 1px #111;pointer-events:none;background:#caff58aa}
+
 @media(max-width:650px){.gesture{gap:7px;justify-content:space-between}.gesture span{order:3;flex-basis:100%}}
 
 @media(max-width:850px){
@@ -39,17 +39,66 @@ footer{padding:10px 0;font-size:10px;text-align:center;justify-content:center}
 }
 @media(max-width:360px){label{font-size:11px}#params{column-gap:10px}aside{padding:10px}.gesture output{font-size:10px}}
 #langPick{background:#fffefa;color:#171719;font:bold 14px Arial;border:1px solid;border-radius:8px;padding:8px;cursor:pointer}header small{margin-left:auto}@media(max-width:650px){header{padding-block:6px}#langPick{font-size:13px}}
+#meltControls{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-top:1px solid #dedbd5;padding:15px 0 6px}#meltControls label{margin:0;min-width:0;font-size:13px}#meltControls .row{gap:3px;flex-wrap:wrap}#meltControls output{font-size:12px;letter-spacing:0}#meltControls input{margin-top:6px}#meltHelp{margin:0 0 15px;color:#585460;font-size:12px;line-height:1.35}
+@media(max-width:650px){#meltControls{padding:7px 0 0;gap:12px}#meltControls label,#meltControls output{font-size:11px}#meltControls input{margin:0}#meltHelp{margin-bottom:6px;font-size:11px}}
+
+body.theater{overflow:hidden}
+.screen.expanded{position:fixed;inset:0;z-index:1000;width:100%;height:100%;border:none;border-radius:0;background:#070612}
+.expanded .stage{position:absolute;inset:0;min-height:0;max-height:none;aspect-ratio:auto;height:100%;width:100%}
+.screen.expanded:after,.expanded .tag{display:none}
+#dock{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(960px,96%);background:rgba(14,12,28,.59);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff42;border-radius:18px;color:white;padding:10px 16px;max-height:64%;overflow:auto;scrollbar-width:thin}
+#dock .line{display:flex;gap:8px;align-items:center}
+#dock button{padding:6px 10px;font-size:13px;min-height:33px;white-space:nowrap;color:white;background:#ffffff12;border:1px solid #ffffff35;width:auto;margin:0}
+#dock .on,#dock #burst{background:#7043f5}
+#dock #play,#dock #full,#dock #fold{font-size:18px;background:transparent;border:none}
+#dock #rec{margin-left:auto}#dock .bank,#dock .modes{margin:0;gap:4px;display:flex}
+#dock .bank{flex:1}#dock .bank button{flex:1;justify-content:center}
+#dock .bank i,#dock .bank small,#dock .modes b{display:none}
+#dock .options{margin:7px 0;overflow-x:auto;scrollbar-width:thin}
+#dock .knobs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#dock #params,#dock #meltControls{display:contents}
+#dock label,#dock output{margin:0;font-size:12px;letter-spacing:0}
+#dock .row{gap:3px;flex-wrap:wrap}
+#dock output{color:#d3ff86}
+#dock input{height:22px;margin:3px 0 0;accent-color:#a78aff}
+#dock.compact .options,#dock.compact .knobs{display:none}
+#dock.compact{width:min(580px,96%)}
+@media(max-width:900px){
+#dock .knobs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}
+#dock .line{gap:4px}#dock{padding:7px 9px}
+#dock button{font-size:12px;padding:5px 7px}
+}
+@media(max-width:600px){
+#dock .knobs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#dock #time,#dock #reset{display:none}
+#dock button{font-size:11px;padding:4px 6px}
+#dock label,#dock output{font-size:11px}
+#dock .options{flex-wrap:wrap;justify-content:center}
+#dock .bank{flex-basis:100%}#dock .bank button{padding:4px 1px;font-size:10px}
+#dock #play,#dock #full,#dock #fold{padding:4px;font-size:16px}
+}
+#dock #play,.bar #play{background:#ceff69;color:#11121b;border-radius:50%;height:36px;width:36px;min-width:36px;min-height:36px;padding:0;display:grid;place-items:center;font:bold 18px Arial}
+#dock #play:focus-visible,.bar #play:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-width:380px){#dock .transport{gap:2px}#dock .transport button:not(#play){padding-inline:3px}}
 </style>
 <header><strong><span class=mark></span>MOSH<i>LAB</i></strong><small>ESTÚDIO DE GLITCH &nbsp; / &nbsp; V.01</small><select id="langPick" aria-label="Idioma"><option value="pt-BR">Português</option><option value="es">Español</option><option value="en">English</option></select></header>
 <main><h1>Datamosh ao vivo<span style="color:#6335ff">.</span></h1>
 <div class=tools><button id=demo class=on>◈ &nbsp; Demo</button><button id=cam>◉ &nbsp; Câmera</button><button id=openFile>↑ &nbsp; Importar</button><input hidden type=file id=file accept="video/*,image/*"><button id=rec>● &nbsp; Gravar</button></div>
-<div class=bank id=bank aria-label="Presets"></div><div class=gesture><button id=interactive class=on aria-pressed=false>▶ &nbsp; Iniciar</button><span id=hint>Centro limpo · Bordas rápidas · Solte para manter · Clique duplo para limpar</span><output id=readout>ORIGINAL</output></div><section><div class=screen><div class=stage><canvas width=800 height=500 id=c></canvas><i hidden id=cursorDot></i><span class=tag id=statusTag>● DEMO</span></div><div class=bar><button id=play aria-label=Pausar>Ⅱ</button><span id=time>00:00</span><div style="flex:1;background:repeating-linear-gradient(90deg,#787780 0 2px,transparent 2px 6px);height:12px"></div><span id=size>800 × 500</span><button id=full aria-label="Tela cheia">⛶</button></div></div>
+<div class=bank id=bank aria-label="Presets"></div><div class=gesture><button id=interactive class=on aria-pressed=false>▶ &nbsp; Iniciar</button><span id=hint>Centro limpo · Bordas rápidas · Solte para manter · Clique duplo para limpar</span><output id=readout>ORIGINAL</output></div><section><div class=screen><div class=stage><canvas width=800 height=500 id=c></canvas><span class=tag id=statusTag>● DEMO</span></div><div class=bar><button id=play aria-label=Pausar>Ⅱ</button><span id=time>00:00</span><div style="flex:1;background:repeating-linear-gradient(90deg,#787780 0 2px,transparent 2px 6px);height:12px"></div><span id=size>800 × 500</span><button id=full aria-label="Tela cheia">⛶</button></div></div>
 <aside><div class=row><h2>Efeitos</h2><button class=reset id=reset title="Restaurar ajustes">↺</button></div>
 <div class=modes><button class=on><b>≋</b>Rastro</button><button><b>▦</b>Blocos</button><button><b>◫</b>RGB</button></div>
-<div id=params></div><button class=primary id=burst>ϟ &nbsp; MOSH!</button></aside></section></main>
+<div id=params></div>
+<div id=meltControls>
+<label><span class=row><span id=meltLabel></span><output id=meltValue></output></span><input id=meltAmount type=range min=0 max=200 step=5 value=100></label>
+<label><span class=row><span id=delayLabel></span><output id=delayValue></output></span><input id=delayAmount type=range min=0 max=60 step=1 value=12></label>
+</div><p id=meltHelp></p><button class=primary id=burst>ϟ &nbsp; MOSH!</button></aside></section></main>
 <footer><span>PROCESSAMENTO LOCAL • SEM UPLOAD</span><span>SEGURE ESPAÇO PARA INTENSIFICAR</span></footer>
 <script>
 const translations={
+'Sair da tela cheia':['Salir de pantalla completa','Exit fullscreen'],'Mostrar controles':['Mostrar controles','Show controls'],'Recolher controles':['Ocultar controles','Collapse controls'],
+'Derretimento':['Fusión','Melt'],
+'Espera':['Espera','Delay'],
+'Tempo sem movimento antes de a imagem começar a voltar ao normal.':['Tiempo sin movimiento antes de que la imagen empiece a recuperarse.','Time without movement before the image starts to recover.'],
 'Datamosh ao vivo':['Datamosh en vivo','Live datamosh'],
 'ESTÚDIO DE GLITCH':['ESTUDIO DE GLITCH','GLITCH STUDIO'],
 'Câmera':['Cámara','Camera'],'Importar':['Importar','Import'],'Gravar':['Grabar','Record'],'Parar':['Detener','Stop'],'Iniciar':['Iniciar','Start'],
@@ -101,18 +150,30 @@ function radialSpeed(){
  const radius=Math.hypot(xPad*W,yPad*H)/Math.hypot(W,H)
  return (.2+1.8*radius)*Math.sqrt(centerMix())
 }
-const REST_DELAY=1200,REST_FADE=1150
+const REST_FADE=1150
+let REST_DELAY=1200,meltRatio=1
+function showMelt(){
+ $('meltValue').value=$('meltAmount').value+'%'
+ $('delayValue').value=(REST_DELAY/1000).toLocaleString(locale,{minimumFractionDigits:1})+' s'
+}
+function tuneMelt(){
+ meltRatio=Number($('meltAmount').value)/100
+ REST_DELAY=Number($('delayAmount').value)*100
+ dirty=true;showMelt()
+}
+$('meltAmount').oninput=$('delayAmount').oninput=tuneMelt
+reset.addEventListener('click',()=>{$('meltAmount').value=100;$('delayAmount').value=12;tuneMelt()})
 let quietSince,previousDraw=0
 function residue(ms){
  const f=Math.max(0,Math.min(1,(ms-REST_DELAY)/REST_FADE))
  return 1-f*f*(3-2*f)
 }
 let running=false,flowX,flowY,energy,gridWidth,gridB;let pad=true,latched=false,dragId=null,xPad=0,yPad=0,tap=null,startPoint=null,dirty=true
-const padButton=$('interactive'),dot=$('cursorDot'),readout=$('readout')
+const padButton=$('interactive'),readout=$('readout')
 c.classList.add('pad')
 function clean(){
 if(dragId!==null&&c.hasPointerCapture(dragId))c.releasePointerCapture(dragId)
-setRunning(false);dragId=null;latched=false;fade=pad?0:1;tap=null;dot.hidden=true;prev=null;until=0;boost=false;dirty=true
+setRunning(false);dragId=null;latched=false;fade=pad?0:1;tap=null;prev=null;until=0;boost=false;dirty=true
 readout.textContent=pad?'ORIGINAL':'CONTÍNUO'
 if(pad)ctx.drawImage(src,0,0)
 }
@@ -127,8 +188,8 @@ function track(e){
  const r=c.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H),w=W*scale,h=H*scale
  const clamp=n=>Math.max(-1,Math.min(1,n))
  xPad=clamp((e.clientX-r.left-r.width/2)*2/w);yPad=clamp((r.top+r.height/2-e.clientY)*2/h)
- dot.style.left=(50+50*xPad*w/r.width)+'%';dot.style.top=(50-50*yPad*h/r.height)+'%'
- if(running)setRunning(false);dot.hidden=false;latched=true;dirty=true
+
+ if(running)setRunning(false);latched=true;dirty=true
  readout.textContent=(xPad<0?'← ':'→ ')+Math.round(Math.abs(xPad)*100)+'%  '+(yPad<0?'↓ ':'↑ ')+Math.round(Math.abs(yPad)*100)+'% · '+radialSpeed().toFixed(2).replace(".",locale==="en"?".":",")+"×"
  if(Math.hypot(e.clientX-startPoint.x,e.clientY-startPoint.y)>6)startPoint.moved=true
 }
@@ -141,7 +202,7 @@ c.onpointermove=e=>{if(e.pointerId===dragId)track(e)}
 function release(e){
  if(e.pointerId!==dragId)return
  if(e.type==='pointerup'){track(e);if(!startPoint.moved)tap={...startPoint,time:performance.now()}}
- dragId=null;dot.hidden=true;dirty=true
+ dragId=null;dirty=true
 }
 c.onpointerup=c.onpointercancel=c.onlostpointercapture=release
 c.ondblclick=e=>{if(pad){e.preventDefault();clean()}}
@@ -166,6 +227,10 @@ function draw(dt=.04,now=performance.now()){
  else dirty=true
 if(source===v&&v.videoWidth&&v.videoHeight&&Math.abs(v.videoWidth/v.videoHeight-W/H)>.01)resize(v.videoWidth,v.videoHeight)
 if(!source)art();else s.drawImage(source,0,0,W,H)
+if(cameraPending&&source===v&&v.readyState>=2){
+ cameraPending=false
+ scheduleStart(v,1500)
+}
 const manual=pad&&latched,speed=radialSpeed()
 if(fade===0||pad&&!running&&!latched&&!boost&&performance.now()>=until){ctx.drawImage(src,0,0);prev=null;return}
 let frame=s.getImageData(0,0,W,H),p=frame.data
@@ -249,6 +314,7 @@ if(manual){
  if(Math.abs(xPad)+Math.abs(yPad)<.12)dx+=noise*7
 }
 if(hot)dx+=noise*12
+scale*=meltRatio
 dx=active?Math.round(dx*scale):0;dy=active?Math.round(dy*scale):0
 let k=keep*.01*(active?Math.min(1,gain*1.15):gain*.94),shift=Math.round(rgb*(stripe?.32:.06))
 if(melt){
@@ -260,13 +326,16 @@ if(!hot&&!still){
  k*=manual?.986:.944+.044*pace
 }
 if(!melt&&!hot&&Math.random()<(1-gain)*.12)k=0
+k=meltRatio<=1?k*meltRatio:k+(1-k)*(meltRatio-1)*k*.95
+shift=Math.round(shift*meltRatio)
 // Keep the last distortion briefly, then recover each block independently.
-if(quiet>0 && (!active || quiet>250)){
+if(quiet>0 && (!active || quiet>Math.min(REST_DELAY,250))){
  dx=dy=shift=0
  const remaining=residue(quiet)
  k=remaining===0?0:remaining/residue(quiet-elapsed)
  if(remaining===0)flowX[cell]=flowY[cell]=energy[cell]=0
 }
+if(!meltRatio)k=0
 for(let Y=y;Y<Math.min(H,y+B);Y++)for(let X=x;X<Math.min(W,x+B);X++){
 let i=(Y*W+X)*4,q=(reflect(Y-dy,H)*W+reflect(X-dx,W))*4
 out[i]=p[i+4*Math.min(shift,W-X-1)]*(1-k)+old[q]*k;out[i+1]=p[i+1]*(1-k)+old[q+1]*k;out[i+2]=p[i+2-4*Math.min(shift,X)]*(1-k)+old[q+2]*k
@@ -279,12 +348,52 @@ function loop(now){requestAnimationFrame(loop);if(now-last<40)return
 if((paused||source===img&&pad&&!running)&&dragId===null&&!dirty&&!boost&&now>=until)return
 dirty=boost||now<until;const dt=Math.min(.1,(now-last)/1000);fxTime+=dt*radialSpeed();if(!paused)t+=dt;last=now;draw(dt);time.textContent=new Date(t*1000).toISOString().slice(14,19)}
 requestAnimationFrame(loop)
-function pause(b){paused=b;play.textContent=b?'▶':'Ⅱ';play.ariaLabel=tr(b?'Reproduzir':'Pausar');if(source===v)b?v.pause():v.play().catch(()=>{})}
-play.onclick=()=>pause(!paused);full.onclick=()=>c.requestFullscreen()
+function pause(b){paused=b;play.textContent=b?'▶':'Ⅱ';play.title=play.ariaLabel=tr(b?'Reproduzir':'Pausar');if(source===v)b?v.pause():v.play().catch(()=>{})}
+play.onclick=()=>pause(!paused);
+const theater=document.querySelector('.screen'),dock=document.createElement('div')
+dock.id='dock'
+dock.innerHTML='<div class="line transport"></div><div class="line options"></div><div class="knobs"></div>'
+const fold=document.createElement('button')
+fold.id='fold';fold.textContent='⌄'
+const restoreDock=[]
+function dockLabels(){
+ full.ariaLabel=tr(theater.classList.contains('expanded')?'Sair da tela cheia':'Tela cheia')
+ full.title=full.ariaLabel
+ fold.title=tr(dock.classList.contains('compact')?'Mostrar controles':'Recolher controles')
+ fold.ariaLabel=fold.title
+}
+fold.onclick=()=>{fold.textContent=dock.classList.toggle('compact')?'⌃':'⌄';dockLabels()}
+function expandScreen(){
+ if(theater.classList.contains('expanded'))return
+ document.body.classList.add('theater');theater.classList.add('expanded')
+ theater.append(dock)
+ for(const [row,selectors] of [['.transport',['#play','#time','#interactive','#burst','#rec','#full']],['.options',['.bank','.modes','#reset']],['.knobs',['#params','#meltControls']]]){
+ for(const selector of selectors){
+ const node=document.querySelector(selector),slot=document.createComment('control')
+ node.before(slot);restoreDock.push(()=>slot.replaceWith(node));dock.querySelector(row).append(node)
+ }}
+ full.before(fold);full.textContent='⤢';dockLabels()
+}
+function leaveScreen(){
+ for(const restore of restoreDock.splice(0))restore()
+ dock.remove();document.body.classList.remove('theater');theater.classList.remove('expanded')
+ full.textContent='⛶';dockLabels()
+}
+full.onclick=async()=>{
+ if(theater.classList.contains('expanded')){
+ if(document.fullscreenElement===theater)await document.exitFullscreen()
+ leaveScreen();return
+ }
+ expandScreen()
+ try{if(theater.requestFullscreen)await theater.requestFullscreen()}catch{}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leaveScreen()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement&&theater.classList.contains('expanded'))leaveScreen()})
+
 burst.onpointerdown=()=>boost=true;window.onpointerup=window.onpointercancel=()=>boost=false;burst.onclick=()=>until=performance.now()+500
 window.onkeydown=e=>{if(e.code=='Space'){e.preventDefault();boost=true}};window.onkeyup=window.onblur=()=>boost=false
 function clearMedia(){v.srcObject?.getTracks().forEach(track=>track.stop());v.srcObject=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);source=null}
-function activate(el,w,h,btn){source=el;resize(w,h);clean();t=0;pause(false);for(let b of [cam,demo,openFile])b.classList.toggle('on',b===btn);statusTag.textContent='● '+(btn===cam?tr('Câmera').toUpperCase():btn===demo?'DEMO':tr('ARQUIVO'))}
+function activate(el,w,h,btn){cancelAutoStart();cameraPending=btn===cam;source=el;resize(w,h);clean();t=0;pause(false);for(let b of [cam,demo,openFile])b.classList.toggle('on',b===btn);statusTag.textContent='● '+(btn===cam?tr('Câmera').toUpperCase():btn===demo?'DEMO':tr('ARQUIVO'))}
 demo.onclick=()=>{clearMedia();activate(null,800,500,demo)}
 cam.onclick=async()=>{try{let stream=await navigator.mediaDevices.getUserMedia({video:true});clearMedia();v.onloadeddata=()=>activate(v,v.videoWidth,v.videoHeight,cam);v.srcObject=stream}catch{alert(tr('Não foi possível acessar a câmera. Confira a permissão do navegador.'))}}
 openFile.onclick=()=>file.click();file.onchange=()=>{let f=file.files[0];if(!f)return;demo.click();url=URL.createObjectURL(f);file.value='';if(f.type.startsWith('image')){img.onload=()=>activate(img,img.width,img.height,openFile);img.src=url}else{v.onloadeddata=()=>activate(v,v.videoWidth,v.videoHeight,openFile);v.src=url}}
@@ -311,10 +420,26 @@ function language(code){
  document.querySelectorAll('#params .row').forEach((el,i)=>el.firstChild.data=tr(['Intensidade','Persistência','Tamanho do bloco','Desvio de cor'][i]))
  q('footer span').textContent=tr('PROCESSAMENTO LOCAL • SEM UPLOAD')
  q('footer span:last-child').textContent=tr('SEGURE ESPAÇO PARA INTENSIFICAR')
- reset.title=tr('Restaurar ajustes');full.ariaLabel=tr('Tela cheia');play.ariaLabel=tr(paused?'Reproduzir':'Pausar')
+ reset.title=tr('Restaurar ajustes');dockLabels();play.title=play.ariaLabel=tr(paused?'Reproduzir':'Pausar')
+ $('meltLabel').textContent=tr('Derretimento')
+ $('delayLabel').textContent=tr('Espera')
+ $('meltHelp').textContent=tr('Tempo sem movimento antes de a imagem começar a voltar ao normal.')
+ showMelt()
  pick.ariaLabel=locale==='en'?'Language':'Idioma'
 }
 pick.onchange=()=>{language(pick.value);try{localStorage.setItem('moshlab.locale',locale)}catch{}}
 let saved;try{saved=localStorage.getItem('moshlab.locale')}catch{}
 language(saved)
+let autoStartTimer,cameraPending=false
+function cancelAutoStart(){clearTimeout(autoStartTimer);cameraPending=false}
+function scheduleStart(expected,delay){
+ clearTimeout(autoStartTimer)
+ autoStartTimer=setTimeout(()=>{
+  if(source===expected&&!running&&!latched&&!paused&&dragId===null)padButton.click()
+ },delay)
+}
+window.addEventListener('load',()=>{if(!source)scheduleStart(null,1000)},{once:true})
+for(const el of [padButton,play,cam,demo,openFile,rec,burst])el.addEventListener('click',cancelAutoStart,true)
+c.addEventListener('pointerdown',cancelAutoStart,true)
+window.addEventListener('keydown',e=>{if(e.code==='Space')cancelAutoStart()})
 </script></html>
