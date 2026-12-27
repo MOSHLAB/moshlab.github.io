@@ -81,11 +81,18 @@ body.theater{overflow:hidden}
 #dock #play:focus-visible,.bar #play:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(max-width:380px){#dock .transport{gap:2px}#dock .transport button:not(#play){padding-inline:3px}}
 .stage.waiting{background:#100d20;display:grid;place-items:center}.stage.waiting canvas{visibility:hidden}.stage.waiting .tag{position:static;font-size:13px;background:transparent;color:#d1ff60}
+#lenses{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:6px;z-index:2}
+#lenses[hidden],#lenses [hidden]{display:none}
+#lenses button,#lenses select{height:42px;background:rgba(12,10,24,.78);border:1px solid #ffffff65;border-radius:22px;color:white;font:bold 12px Arial;padding:0 10px;backdrop-filter:blur(8px)}
+#lenses select{max-width:min(40vw,220px);color-scheme:dark}
+#lenses option{background:#181722}
+#lenses button{width:44px;display:grid;place-items:center}
+@media(max-width:420px){#lenses select{max-width:35vw}.stage #statusTag{font-size:9px}}
 </style>
 <header><strong><span class=mark></span>MOSH<i>LAB</i></strong><small>ESTÚDIO DE GLITCH &nbsp; / &nbsp; V.01</small><select id="langPick" aria-label="Idioma"><option value="pt-BR">Português</option><option value="es">Español</option><option value="en">English</option></select></header>
 <main><h1>Datamosh ao vivo<span style="color:#6335ff">.</span></h1>
 <div class=tools><button id=demo class=on>◈ &nbsp; Demo</button><button id=cam>◉ &nbsp; Câmera</button><button id=openFile>↑ &nbsp; Importar</button><input hidden type=file id=file accept="video/*,image/*"><button id=rec>● &nbsp; Gravar</button></div>
-<div class=bank id=bank aria-label="Presets"></div><div class=gesture><button id=interactive class=on aria-pressed=false>▶ &nbsp; Iniciar</button><span id=hint>Centro limpo · Bordas rápidas · Solte para manter · Clique duplo para limpar</span><output id=readout>ORIGINAL</output></div><section><div class=screen><div class=stage><canvas width=800 height=500 id=c></canvas><span class=tag id=statusTag>● DEMO</span></div><div class=bar><button id=play aria-label=Pausar>Ⅱ</button><span id=time>00:00</span><div style="flex:1;background:repeating-linear-gradient(90deg,#787780 0 2px,transparent 2px 6px);height:12px"></div><span id=size>800 × 500</span><button id=full aria-label="Tela cheia">⛶</button></div></div>
+<div class=bank id=bank aria-label="Presets"></div><div class=gesture><button id=interactive class=on aria-pressed=false>▶ &nbsp; Iniciar</button><span id=hint>Centro limpo · Bordas rápidas · Solte para manter · Clique duplo para limpar</span><output id=readout>ORIGINAL</output></div><section><div class=screen><div class=stage><div id=lenses hidden><select id=lensPicker></select><button id=flipCam><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10V7Q2 5 4 5H7L9 2H15L17 5H20Q22 5 22 7V17Q22 20 20 20H4Q2 20 2 17V14"/><path d="M8 12a4 4 0 0 1 7-2l1 1m0-3v3h-3m3 2a4 4 0 0 1-7 2l-1-1m0 3v-3h3"/></svg></button></div><canvas width=800 height=500 id=c></canvas><span class=tag id=statusTag>● DEMO</span></div><div class=bar><button id=play aria-label=Pausar>Ⅱ</button><span id=time>00:00</span><div style="flex:1;background:repeating-linear-gradient(90deg,#787780 0 2px,transparent 2px 6px);height:12px"></div><span id=size>800 × 500</span><button id=full aria-label="Tela cheia">⛶</button></div></div>
 <aside><div class=row><h2>Efeitos</h2><button class=reset id=reset title="Restaurar ajustes">↺</button></div>
 <div class=modes><button class=on><b>≋</b>Rastro</button><button><b>▦</b>Blocos</button><button><b>◫</b>RGB</button></div>
 <div id=params></div>
@@ -96,6 +103,8 @@ body.theater{overflow:hidden}
 <footer><span>PROCESSAMENTO LOCAL • SEM UPLOAD</span><span>SEGURE ESPAÇO PARA INTENSIFICAR</span></footer>
 <script>
 const translations={
+'Alternar câmera':['Cambiar cámara','Flip camera'],'Selecionar câmera':['Seleccionar cámara','Select camera'],
+'Câmera indisponível. Voltando à anterior.':['Cámara no disponible. Volviendo a la anterior.','Camera unavailable. Returning to the previous camera.'],
 'Aguardando câmera…':['Esperando la cámara…','Waiting for camera…'],
 'Câmera indisponível · Demo':['Cámara no disponible · Demo','Camera unavailable · Demo'],
 'Sair da tela cheia':['Salir de pantalla completa','Exit fullscreen'],'Mostrar controles':['Mostrar controles','Show controls'],'Recolher controles':['Ocultar controles','Collapse controls'],
@@ -395,21 +404,59 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscree
 
 burst.onpointerdown=()=>boost=true;window.onpointerup=window.onpointercancel=()=>boost=false;burst.onclick=()=>until=performance.now()+500
 window.onkeydown=e=>{if(e.code=='Space'){e.preventDefault();boost=true}};window.onkeyup=window.onblur=()=>boost=false
-let cameraRequest=0,waiting=false
+let cameraRequest=0,waiting=false,currentId='',facing='user',devices=[]
+const lensMenu=$('lensPicker'),flip=$('flipCam'),lensBox=$('lenses')
+function lensLabels(){
+ flip.title=flip.ariaLabel=tr('Alternar câmera')
+ lensMenu.title=lensMenu.ariaLabel=tr('Selecionar câmera')
+ lensMenu.replaceChildren(...devices.map((d,i)=>new Option(d.label||tr('Câmera')+' '+(i+1),d.deviceId)))
+ lensMenu.value=currentId
+ lensMenu.hidden=devices.length<2
+}
+async function listCameras(){
+ const active=v.srcObject
+ if(!active||waiting)return
+ const settings=active.getVideoTracks()[0]?.getSettings?.()||{}
+ currentId=settings.deviceId||currentId;facing=settings.facingMode||facing
+ let list=[]
+ try{list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId)}catch{}
+ if(v.srcObject!==active||waiting)return
+ devices=list;lensLabels()
+ lensBox.hidden=list.length<2&&!matchMedia('(pointer:coarse),(max-width:850px)').matches
+}
+navigator.mediaDevices?.addEventListener?.('devicechange',listCameras)
+function switchCamera(video){
+ if(waiting||!v.srcObject)return
+ const backup=currentId?{deviceId:{exact:currentId}}:{facingMode:{ideal:facing}}
+ cancelAutoStart();clearMedia();startCamera(true,video,backup)
+}
+lensMenu.onchange=()=>{if(lensMenu.value&&lensMenu.value!==currentId)switchCamera({deviceId:{exact:lensMenu.value}})}
+flip.onclick=()=>{
+ const other=facing==='user'?'environment':'user'
+ const opposite=devices.find(d=>d.deviceId!==currentId&&(other==='user'?/front|frontal|user|selfie/i:/back|rear|traseira|trasera|environment/i).test(d.label))
+ const next=opposite||devices.find(d=>d.deviceId!==currentId)
+ if(opposite||(!v.srcObject?.getVideoTracks()[0]?.getSettings?.().facingMode&&next))switchCamera({deviceId:{exact:next.deviceId}})
+ else switchCamera({facingMode:{exact:other}})
+}
 function waitCamera(value){
  waiting=value
  document.querySelector('.stage').classList.toggle('waiting',value)
  if(value){statusTag.textContent=tr('Aguardando câmera…');cam.classList.add('on');demo.classList.remove('on')}
 }
-function clearMedia(){v.onloadeddata=null;v.srcObject?.getTracks().forEach(track=>track.stop());v.srcObject=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);source=null}
+function clearMedia(){lensBox.hidden=true;v.onloadeddata=null;v.srcObject?.getTracks().forEach(track=>track.stop());v.srcObject=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);source=null}
 function activate(el,w,h,btn){cancelAutoStart();cameraPending=btn===cam;source=el;resize(w,h);clean();t=0;pause(false);for(let b of [cam,demo,openFile])b.classList.toggle('on',b===btn);statusTag.textContent='● '+(btn===cam?tr('Câmera').toUpperCase():btn===demo?'DEMO':tr('ARQUIVO'))}
 demo.onclick=()=>{cameraRequest++;waitCamera(false);clearMedia();activate(null,800,500,demo)}
-async function startCamera(initial=false){
+async function startCamera(initial=false,video={facingMode:{ideal:"user"}},backup=null){
  const request=++cameraRequest
  if(initial)waitCamera(true)
  let stream
  function fallback(){
   if(request!==cameraRequest)return
+  if(backup){
+   clearMedia();let restore=backup;backup=null
+   startCamera(true,restore)
+   alert(tr('Câmera indisponível. Voltando à anterior.'));return
+  }
   if(initial||v.srcObject===stream){
    demo.click()
    statusTag.textContent=tr('Câmera indisponível · Demo')
@@ -418,12 +465,12 @@ async function startCamera(initial=false){
   if(!initial)alert(tr('Não foi possível acessar a câmera. Confira a permissão do navegador.'))
  }
  try{
-  stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})
+  stream=await navigator.mediaDevices.getUserMedia({video,audio:false})
   if(request!==cameraRequest){stream.getTracks().forEach(track=>track.stop());return}
   clearMedia()
   v.onloadeddata=()=>{
    if(request!==cameraRequest||v.srcObject!==stream)return
-   waitCamera(false);activate(v,v.videoWidth,v.videoHeight,cam)
+   backup=null;currentId=video.deviceId?.exact||"";facing=video.facingMode?.exact||video.facingMode?.ideal||facing;waitCamera(false);activate(v,v.videoWidth,v.videoHeight,cam);listCameras()
   }
   stream.getVideoTracks()[0].addEventListener('ended',fallback,{once:true})
   v.srcObject=stream
@@ -460,7 +507,7 @@ function language(code){
  $('delayLabel').textContent=tr('Espera')
  $('meltHelp').textContent=tr('Tempo sem movimento antes de a imagem começar a voltar ao normal.')
  showMelt()
- pick.ariaLabel=locale==='en'?'Language':'Idioma'
+ lensLabels();pick.ariaLabel=locale==='en'?'Language':'Idioma'
 }
 pick.onchange=()=>{language(pick.value);try{localStorage.setItem('moshlab.locale',locale)}catch{}}
 let saved;try{saved=localStorage.getItem('moshlab.locale')}catch{}
